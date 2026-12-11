@@ -81,18 +81,24 @@ app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 app.get("/health/live", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   return res.status(200).json({
     success: true,
     status: "alive",
   });
 });
 app.get("/health", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
       prisma.$queryRaw`SELECT 1`,
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("DB health check timeout")), 5000),
-      ),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error("DB health check timeout")),
+          5000,
+        );
+      }),
     ]);
     return res.status(200).json({
       success: true,
@@ -105,6 +111,10 @@ app.get("/health", async (_req, res) => {
       code: "DB_UNAVAILABLE",
       error: "Database is currently unreachable.",
     });
+  } finally {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
   }
 });
 

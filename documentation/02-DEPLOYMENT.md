@@ -45,10 +45,10 @@ Create a **Web Service** on Render with:
 - **Runtime:** `Node` (Node 22+)
 - **Root Directory:** *(leave blank / repo root)*
 - **Build Command:** `npm run build`
-- **Start Command:** `npm run db:deploy && npm start`
+- **Start Command:** `npm run db:migrate && npm start`
 - **Health Check Path:** `/health`
 
-*(Tip: On paid Render plans, you can move `npm run db:deploy` into Render's **Pre-Deploy Command** and keep **Start Command** as `npm start`. On the Render Free plan, `preDeployCommand` is not supported, so chaining `npm run db:deploy && npm start` applies migrations automatically on boot.)*
+*(Tip: On paid Render plans, you can move `npm run db:migrate` into Render's **Pre-Deploy Command** and keep **Start Command** as `npm start`. On the Render Free plan, `preDeployCommand` is not supported, so chaining `npm run db:migrate && npm start` applies migrations automatically on boot without repeating `prisma generate`, which already runs during `npm run build`.)*
 
 ### Step D: Production Environment Variables (Render)
 
@@ -65,7 +65,7 @@ Create a **Web Service** on Render with:
 | `CLOUDINARY_API_KEY` | Media | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Media | Cloudinary API secret |
 | `COOKIE_SAME_SITE` | Optional | Defaults to `lax` (ideal for single Render service). Set `none` if frontend is hosted on a separate domain |
-| `DB_POOL_MAX` | Optional | Max `pg.Pool` connections per instance (default `10`) |
+| `DB_POOL_MAX` | Optional | Max `pg.Pool` connections per instance (`render.yaml` sets `5` for free-tier Supabase safety; app fallback is `10`) |
 | `KOBO_API_URL`, `KOBO_API_TOKEN` | Optional | KoboToolbox API endpoint and token |
 | `GEMINI_API_KEY` | Optional (AI) | Google Gemini API key for `/api/ai/*` Universal AI Orchestrator |
 | `GEMINI_MODEL` | Optional | Gemini chat model (default `gemini-2.5-flash`) |
@@ -82,7 +82,7 @@ Once live on Render:
 
 - **Trust Proxy & Rate Limiting:** `backend/src/app.ts` enables `app.set("trust proxy", 1)` so `express-rate-limit` tracks real client IPs behind Render's TLS proxy.
 - **Socket.IO & WebRTC:** Render supports WebSockets natively on Web Services. In `frontend/.env.production`, `VITE_API_URL=/api`, and `socket.service.ts` automatically connects to `window.location.origin` over `wss://`.
-- **Render Free Tier Spin-Down & Cron:** Free Render services sleep after 15 minutes of inactivity, which pauses the in-process `node-cron` scheduler (`23:59` nightly attendance auto-submit & risk alerts). Upgrade to an always-on instance or trigger evaluation via an external scheduler if guaranteed nightly cron execution is required.
+- **Render Free Tier Spin-Down & Cron:** Free Render services sleep after 15 minutes of inactivity, which pauses the in-process `node-cron` scheduler (`23:59` nightly attendance auto-submit & risk alerts). Upgrade to an always-on instance or trigger evaluation via an external scheduler if guaranteed nightly cron execution is required. If using an external keep-alive service such as `cron-job.org`, target `GET`/`HEAD /health/live` to keep Render awake without DB load and `GET /health` once daily to prevent Supabase from pausing after 7 days of inactivity.
 
 ---
 

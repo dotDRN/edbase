@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm run build
-    startCommand: npm run db:deploy && npm start
+    startCommand: npm run db:migrate && npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -15,6 +15,8 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      - key: DB_POOL_MAX
+        value: "5"
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL

@@ -122,6 +122,7 @@ flowchart LR
 | `npm run build:backend` | Generate Prisma Client and compile TypeScript (`backend/dist`) |
 | `npm run build:frontend` | Type-check (`tsc -b`) and bundle frontend + PWA (`frontend/dist`) |
 | `npm run db:deploy` | Generate Prisma Client and run `prisma migrate deploy` |
+| `npm run db:migrate` | Run `prisma migrate deploy` only (used at runtime after build) |
 | `npm start` | Start production Express server (`node backend/dist/server.js`, serving `frontend/dist`) |
 
 ---
@@ -133,7 +134,7 @@ EdBase deploys as a single **Render Web Service** (Express API + Socket.IO + sta
 1. Provision a **Supabase** project and grab both the **Transaction Pooler** URI (`DATABASE_URL`, port `6543` with `?pgbouncer=true&sslmode=require`) and the **Session/Direct** URI (`DIRECT_URL`, port `5432` for Prisma migrations).
 2. Deploy via Render Blueprint (`render.yaml`) or manually configure a Node Web Service:
    - **Build Command:** `npm run build`
-   - **Start Command:** `npm run db:deploy && npm start`
+   - **Start Command:** `npm run db:migrate && npm start`
    - **Health Check Path:** `/health`
 3. Set `DATABASE_URL`, `DIRECT_URL`, `CLIENT_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and optional `CLOUDINARY_*` / `GEMINI_API_KEY` secrets.
 
